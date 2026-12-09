@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D GameVerse AI - Battle Royale Edition</title>
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0b1120;
+            --bg-card: #1e293b;
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --accent: #10b981;
+            --ff-orange: #f59e0b;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding-bottom: 75px;
+            overflow-x: hidden;
+        }
+
+        /* Header */
+        header {
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, #f59e0b, #818cf8, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .user-badge {
+            background: var(--bg-card);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            border: 1px solid var(--primary);
+            cursor: pointer;
+        }
+
+        /* Main Container */
+        .container {
+            padding: 16px;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            margin-bottom: 12px;
+            color: #e2e8f0;
+            border-left: 4px solid var(--ff-orange);
+            padding-left: 10px;
+        }
+
+        /* Cards & Grids */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 14px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .card h3 { font-size: 1.1rem; margin-bottom: 6px; }
+        .card p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; }
+
+        /* Buttons & Inputs */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: center;
+        }
+
+        .btn:active { transform: scale(0.97); }
+        .btn-accent { background: var(--accent); color: #052e16; }
+        .btn-ff { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+        .btn-danger { background: var(--danger); }
+        .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-dark);
+            color: white;
+            font-size: 0.9rem;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        /* 3D Studio Canvas */
+        #studio-canvas-container {
+            width: 100%;
+            height: 300px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid var(--primary);
+            margin-bottom: 12px;
+        }
+
+        .studio-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        /* Free Fire Style Squad Lobby */
+        .squad-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 12px 0;
+        }
+
+        .squad-slot {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #475569;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            position: relative;
+        }
+
+        .squad-slot.filled {
+            border-color: var(--ff-orange);
+            box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
+        }
+
+        .avatar-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            margin: 0 auto 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            background: #334155;
+        }
+
+        /* Fullscreen 3D Battle Royale Arena */
+        #ff-game-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            z-index: 9999;
+            overflow: hidden;
+        }
+
+        #ff-hud-top {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-box {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(4px);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15);
+            font-size: 0.85rem;
+        }
+
+        #kill-feed {
+            position: absolute;
+            top: 65px;
+            right: 12px;
+            text-align: right;
+            font-size: 0.8rem;
+            color: #fbbf24;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #crosshair {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 22px;
+            height: 22px;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #crosshair::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: #ef4444;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* Mobile Touch Controls for Battle Royale */
+        #joystick-zone {
+            position: absolute;
+            bottom: 30px;
+            left: 25px;
+            width: 120px;
+            height: 120px;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            z-index: 20;
+            touch-action: none;
+        }
+
+        #joystick-knob {
+            position: absolute;
+            top: 35px;
+            left: 35px;
+            width: 46px;
+            height: 46px;
+            background: rgba(245, 158, 11, 0.85);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .action-btns {
+            position: absolute;
+            bottom: 30px;
+            right: 25px;
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            z-index: 20;
+        }
+
+        .ff-btn-circle {
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.5);
+            color: white;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        #btn-fire {
+            width: 78px;
+            height: 78px;
+            background: radial-gradient(circle, #ef4444, #991b1b);
+            font-size: 1rem;
+        }
+
+        #btn-fire:active { transform: scale(0.9); }
+
+        #btn-jump {
+            width: 54px;
+            height: 54px;
+            background: rgba(30, 41, 59, 0.85);
+            font-size: 0.8rem;
+        }
+
+        #hp-bar-container {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 220px;
+            background: rgba(0,0,0,0.7);
+            padding: 4px;
+            border-radius: 6px;
+            border: 1px solid #475569;
+            z-index: 15;
+            text-align: center;
+        }
+
+        #hp-fill {
+            height: 12px;
+            width: 100%;
+            background: linear-gradient(90deg, #10b981, #34d399);
+            border-radius: 4px;
+            transition: width 0.2s;
+        }
+
+        #booyah-screen {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 50;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* Chat & Table */
+        .room-box {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            height: 130px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-card);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.9rem;
+        }
+
+        th { background: #0f172a; color: var(--ff-orange); }
+
+        /* Mobile Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: var(--bg-card);
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            color: var(--text-muted);
+            text-align: center;
+            font-size: 0.72rem;
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .nav-item.active {
+            color: var(--ff-orange);
+            font-weight: bold;
+        }
+
+        .nav-icon { font-size: 1.2rem; display: block; margin-bottom: 2px; }
+
+        .badge {
+            background: var(--accent);
+            color: #000;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Header -->
+    <header>
+        <div class="logo">🔥 3D GameVerse & Battle Royale</div>
+        <div class="user-badge" onclick="switchTab('account')" id="header-user">লগইন করুন</div>
+    </header>
+
+    <div class="container">
+
+        <!-- 1. HOME / ONLINE GAMING & UPLOAD-DOWNLOAD -->
+        <div id="home" class="section active">
+            <!-- Featured Free Fire Style Banner -->
+            <div class="card" style="background: linear-gradient(135deg, #1e1b4b, #7c2d12); border-color: var(--ff-orange); margin-bottom: 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <span class="badge" style="background:var(--ff-orange); color:#fff;">NEW 3D SQUAD MODE</span>
+                        <h3 style="font-size:1.3rem; margin-top:6px;">🔥 FireZone 3D: Battle Royale</h3>
+                        <p style="color:#fed7aa; margin-bottom:10px;">২-৪ জন বন্ধু মিলে স্কোয়াড তৈরি করে ৩ডি ব্যাটল গ্রাউন্ডে যুদ্ধ করুন!</p>
+                    </div>
+                </div>
+                <button class="btn btn-ff" onclick="switchTab('multiplayer', document.querySelectorAll('.nav-item')[3])">⚔️ ২-৪ প্লেয়ার স্কোয়াড লবিতে প্রবেশ করুন</button>
+            </div>
+
+            <h2>🎮 অনলাইন গেমস (Play, Upload & Download)</h2>
+            
+            <!-- Game Upload Box -->
+            <div class="card" style="margin-bottom: 16px;">
+                <h3>📤 নতুন গেম আপলোড করুন</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
+                    <input type="text" id="upload-title" placeholder="গেমের নাম লিখুন">
+                    <select id="upload-genre">
+                        <option value="Battle Royale">Battle Royale</option>
+                        <option value="3D Action">3D Action</option>
+                        <option value="Multiplayer">Multiplayer</option>
+                    </select>
+                </div>
+                <textarea id="upload-desc" rows="2" placeholder="গেমের বিবরণ বা কাস্টম কোড..."></textarea>
+                <button class="btn btn-accent" onclick="uploadGame()">গেম পাবলিশ ও আপলোড করুন</button>
+            </div>
+
+            <!-- Games List -->
+            <div class="grid" id="games-list"></div>
+        </div>
+
+        <!-- 2. 3D GAME STUDIO -->
+        <div id="studio" class="section">
+            <h2>🧊 3D Game Studio (মোবাইল এডিটর)</h2>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">
+                নিচের বাটন ব্যবহার করে 3D অবজেক্ট যোগ করুন এবং গেম এক্সপোর্ট করুন।
+            </p>
+            
+            <div id="studio-canvas-container"></div>
+
+            <div class="studio-controls">
+                <button class="btn btn-sm" onclick="add3DObject('cube')">+ 3D কিউব</button>
+                <button class="btn btn-sm" onclick="add3DObject('sphere')">+ 3D বল</button>
+                <button class="btn btn-sm" onclick="add3DObject('cone')">+ 3D পিরামিড</button>
+                <button class="btn btn-sm btn-accent" onclick="toggleSpin()">▶ অ্যানিমেশন</button>
+                <button class="btn btn-sm btn-danger" onclick="clearScene()">🗑 রিসেট</button>
+                <button class="btn btn-sm" style="background:#8b5cf6;" onclick="export3DGame()">⬇ ডাউনলোড (.html)</button>
+            </div>
+        </div>
+
+        <!-- 3. AI GAME MAKER -->
+        <div id="ai-maker" class="section">
+            <h2>🤖 AI Game Maker</h2>
+            <div class="card">
+                <p>আপনি কী ধরনের গেম তৈরি করতে চান তা লিখুন। AI সাথে সাথে খেলার যোগ্য গেম তৈরি করে দেবে!</p>
+                <input type="text" id="ai-prompt" placeholder="যেমন: একটি স্পেস শুটার বা টার্গেট শুটিং গেম তৈরি করো...">
+                <button class="btn" onclick="generateAIGame()">✨ AI দিয়ে গেম তৈরি করুন</button>
+            </div>
+
+            <div id="ai-output-box" class="card" style="margin-top: 15px; display: none;">
+                <h3 id="ai-game-title">AI জেনারেটেড গেম</h3>
+                <div id="ai-playable-area" style="background:#0f172a; padding:15px; border-radius:8px; margin:10px 0; text-align:center;"></div>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn btn-accent" onclick="saveAIGameToHub()">হাব-এ আপলোড করুন</button>
+                    <button class="btn" onclick="downloadAIGame()">কোড ডাউনলোড</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. MULTIPLAYER SQUAD LOBBY (2-4 PLAYERS FREE FIRE STYLE) -->
+        <div id="multiplayer" class="section">
+            <h2>🔥 FireZone 3D Squad Lobby (২-৪ প্লেয়ার)</h2>
+            <div class="card" style="border-color: var(--ff-orange);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                    <div>
+                        <span>টিম কোড: <strong style="color:var(--ff-orange); font-size:1.1rem;" id="room-code">FF-8924</strong></span>
+                        <button class="btn btn-sm" style="margin-left:6px; background:#334155;" onclick="copyRoomCode()">কপি</button>
+                    </div>
+                    <select id="match-mode" style="width:auto; margin:0; padding:6px 10px;">
+                        <option value="2">Duo (২ জন বন্ধু)</option>
+                        <option value="4" selected>Squad (৪ জন বন্ধু)</option>
+                    </select>
+                </div>
+
+                <!-- 4 Player Squad Slots -->
+                <div class="squad-grid" id="squad-slots-container"></div>
+
+                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                    <button class="btn btn-sm btn-accent" style="flex:1;" onclick="inviteFriendBot()">+ বন্ধুকে ইনভাইট করুন (Add Player)</button>
+                    <button class="btn btn-sm" style="background:#334155;" onclick="joinByCodePrompt()">কোড দিয়ে জয়েন</button>
+                </div>
+
+                <!-- Squad Voice/Text Chat -->
+                <div class="room-box" id="mp-chat">
+                    <div><strong style="color:var(--ff-orange);">[Squad]:</strong> ২ থেকে ৪ জন প্লেয়ার রেডি হলে "START BATTLE" চাপুন!</div>
+                </div>
+
+                <div style="display:flex; gap:8px; margin-bottom:12px;">
+                    <input type="text" id="mp-input" placeholder="স্কোয়াড চ্যাটে মেসেজ লিখুন..." style="margin-bottom:0;">
+                    <button class="btn" onclick="sendMPMessage()">পাঠান</button>
+                </div>
+                
+                <button class="btn btn-ff" style="width:100%; font-size:1.05rem; padding:14px;" onclick="launchBattleRoyale3D()">
+                    🔥 START 3D BATTLE ROYALE (গেম শুরু করুন)
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. LEADERBOARD -->
+        <div id="leaderboard" class="section">
+            <h2>🏆 Leaderboard (সেরা খেলোয়াড়)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>র‍্যাঙ্ক</th>
+                        <th>খেলোয়াড়</th>
+                        <th>লেভেল</th>
+                        <th>স্কোর</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body"></tbody>
+            </table>
+        </div>
+
+        <!-- 6. USER ACCOUNT, PROFILE & ADMIN DASHBOARD -->
+        <div id="account" class="section">
+            <div id="auth-box" class="card">
+                <h2 id="auth-title">🔐 Login / Registration</h2>
+                <input type="text" id="auth-username" placeholder="ইউজারনেম দিন (যেমন: Minhaj বা admin)">
+                <input type="password" id="auth-password" placeholder="পাসওয়ার্ড দিন">
+                <select id="auth-role">
+                    <option value="player">Player Account (খেলোয়াড়)</option>
+                    <option value="admin">Admin Account (অ্যাডমিন)</option>
+                </select>
+                <button class="btn" onclick="handleAuth()">অ্যাকাউন্টে প্রবেশ করুন</button>
+            </div>
+
+            <div id="profile-box" class="card" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <h3 id="prof-name">Player Name</h3>
+                        <p id="prof-role">Role: Player</p>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="logout()">লগআউট</button>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; text-align:center;">
+                    <div style="background:var(--bg-dark); padding:10px; border-radius:8px;">
+                        <h4 style="color:var(--accent);" id="prof-score">1500</h4>
+                        <small>মোট স্কোর</small>
+                    </div>
+                    <div style="background:var(--bg-dark); padding:10px; border-radius:8px;">
+                        <h4 style="color:var(--ff-orange);" id="prof-booyah">0</h4>
+                        <small>মোট Booyah!</small>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-panel" class="card" style="display:none; margin-top:16px; border-color:var(--danger);">
+                <h2 style="border-color:var(--danger);">🛡️ Admin Dashboard (পরিচালনা প্যানেল)</h2>
+                <p>সকল গেম এবং ব্যবহারকারী নিয়ন্ত্রণ করুন:</p>
+                <div id="admin-game-list"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FULLSCREEN 3D BATTLE ROYALE ARENA (FREE FIRE STYLE) -->
+    <div id="ff-game-overlay">
+        <div id="ff-hud-top">
+            <div class="hud-box">
+                <div>👥 Alive: <strong id="hud-alive" style="color:#34d399;">8</strong> | 💀 Kills: <strong id="hud-kills" style="color:#f59e0b;">0</strong></div>
+                <div style="font-size:0.75rem; color:#94a3b8;" id="hud-squad-status">Squad: 4 Active</div>
+            </div>
+            <button class="btn btn-danger btn-sm" style="pointer-events:auto;" onclick="exitBattleRoyale()">✖ Exit</button>
+        </div>
+
+        <div id="kill-feed"></div>
+        <div id="crosshair"></div>
+        <div id="ff-canvas-mount" style="width:100%; height:100%;"></div>
+
+        <!-- HP Bar -->
+        <div id="hp-bar-container">
+            <div style="font-size:0.75rem; margin-bottom:2px; font-weight:bold;">HP <span id="hp-text">200</span>/200</div>
+            <div id="hp-fill"></div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div id="joystick-zone"><div id="joystick-knob"></div></div>
+        <div class="action-btns">
+            <div class="ff-btn-circle" id="btn-jump" ontouchstart="playerJump()" onclick="playerJump()">JUMP</div>
+            <div class="ff-btn-circle" id="btn-fire" ontouchstart="fireBullet()" onclick="fireBullet()">🔥 FIRE</div>
+        </div>
+
+        <!-- Booyah / Game Over Overlay -->
+        <div id="booyah-screen">
+            <h1 id="end-banner-title" style="font-size:2.8rem; color:#f59e0b; text-shadow:0 0 20px #ea580c; margin-bottom:10px;">🏆 BOOYAH!</h1>
+            <p id="end-banner-stats" style="font-size:1.1rem; margin-bottom:20px; color:#e2e8f0;">Squad Kills: 5 | Rank #1</p>
+            <button class="btn btn-ff" style="padding:12px 28px; font-size:1rem;" onclick="exitBattleRoyale()">লবিতে ফিরে যান</button>
+        </div>
+    </div>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchTab('home', this)">
+            <span class="nav-icon">🎮</span>গেমস
+        </div>
+        <div class="nav-item" onclick="switchTab('studio', this)">
+            <span class="nav-icon">🧊</span>3D স্টুডিও
+        </div>
+        <div class="nav-item" onclick="switchTab('ai-maker', this)">
+            <span class="nav-icon">🤖</span>AI মেকার
+        </div>
+        <div class="nav-item" onclick="switchTab('multiplayer', this)">
+            <span class="nav-icon">🔥</span>স্কোয়াড
+        </div>
+        <div class="nav-item" onclick="switchTab('leaderboard', this)">
+            <span class="nav-icon">🏆</span>র‍্যাঙ্কিং
+        </div>
+        <div class="nav-item" onclick="switchTab('account', this)">
+            <span class="nav-icon">👤</span>প্রোফাইল
+        </div>
+    </nav>
+
+    <script>
+        // --- STATE & STORAGE ---
+        let currentUser = JSON.parse(localStorage.getItem('gv_user')) || null;
+        let games = JSON.parse(localStorage.getItem('gv_games')) || [
+            { id: 1, title: "FireZone 3D Squad", genre: "Battle Royale", author: "Minhaj", desc: "২-৪ প্লেয়ার মাল্টিপ্লেয়ার ৩ডি শুটিং গেম।" },
+            { id: 2, title: "Cyber 3D Runner", genre: "3D Action", author: "Admin", desc: "দ্রুতগতির ৩ডি অবস্ট্যাকল রানার গেম।" },
+            { id: 3, title: "AI Mind Puzzle", genre: "Puzzle", author: "AI Bot", desc: "বুদ্ধিমত্তা যাচাইয়ের পাজল গেম।" }
+        ];
+
+        let leaderboard = [
+            { name: "Minhaj_FF", level: 32, score: 5420 },
+            { name: "Sadia_Pro", level: 28, score: 4890 },
+            { name: "Rahim_Sniper", level: 24, score: 4120 },
+            { name: "Tanvir_BD", level: 19, score: 3300 }
+        ];
+
+        // --- SQUAD SYSTEM (2-4 PLAYERS) ---
+        let squadMembers = [
+            { name: currentUser ? currentUser.username : "You (Leader)", color: "#f59e0b", ready: true },
+            { name: "Rahim_BD", color: "#3b82f6", ready: true }
+        ];
+
+        const friendPool = ["Sadia_Pro", "Tanvir_99", "Shakil_FF", "Nusrat_Gamer", "Rafi_King"];
+
+        function renderSquadSlots() {
+            const container = document.getElementById('squad-slots-container');
+            container.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const member = squadMembers[i];
+                if (member) {
+                    container.innerHTML += `
+                        <div class="squad-slot filled">
+                            <div class="avatar-circle" style="background:${member.color}; color:#fff;">${member.name[0].toUpperCase()}</div>
+                            <div style="font-weight:bold; font-size:0.9rem;">${member.name}</div>
+                            <div style="font-size:0.75rem; color:#34d399;">● READY</div>
+                            ${i > 0 ? `<button onclick="removeSquadMember(${i})" style="position:absolute; top:6px; right:6px; background:none; border:none; color:#ef4444; font-weight:bold;">✕</button>` : ''}
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML += `
+                        <div class="squad-slot" onclick="inviteFriendBot()" style="cursor:pointer; opacity:0.7;">
+                            <div class="avatar-circle">+</div>
+                            <div style="font-size:0.85rem; color:#94a3b8;">খালি স্লট</div>
+                            <div style="font-size:0.7rem; color:#f59e0b;">বন্ধু যোগ করুন</div>
+                        </div>
+                    `;
+                }
+            }
+        }
+
+        function inviteFriendBot() {
+            if (squadMembers.length >= 4) return alert("স্কোয়াডে সর্বোচ্চ ৪ জন খেলতে পারবে!");
+            const available = friendPool.filter(f => !squadMembers.some(m => m.name === f));
+            const friendName = available[Math.floor(Math.random() * available.length)] || "Player_" + (squadMembers.length + 1);
+            const colors = ["#10b981", "#8b5cf6", "#ec4899"];
+            squadMembers.push({ name: friendName, color: colors[squadMembers.length - 1] || "#3b82f6", ready: true });
+            renderSquadSlots();
+            addMPChat("System", `${friendName} স্কোয়াডে জয়েন করেছে! (${squadMembers.length}/4)`);
+        }
+
+        function removeSquadMember(index) {
+            squadMembers.splice(index, 1);
+            renderSquadSlots();
+        }
+
+        function copyRoomCode() {
+            const code = document.getElementById('room-code').innerText;
+            navigator.clipboard?.writeText(code);
+            alert(`টিম কোড (${code}) কপি হয়েছে! বন্ধুদের শেয়ার করুন।`);
+        }
+
+        function joinByCodePrompt() {
+            const code = prompt("বন্ধুর টিম কোড লিখুন (যেমন: FF-8924):");
+            if (code) {
+                document.getElementById('room-code').innerText = code.toUpperCase();
+                addMPChat("System", `আপনি রুম ${code.toUpperCase()}-এ যুক্ত হয়েছেন!`);
+            }
+        }
+
+        function addMPChat(sender, text) {
+            const chat = document.getElementById('mp-chat');
+            chat.innerHTML += `<div><strong style="color:var(--accent);">${sender}:</strong> ${text}</div>`;
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        function sendMPMessage() {
+            const input = document.getElementById('mp-input');
+            if (!input.value.trim()) return;
+            const sender = currentUser ? currentUser.username : "You";
+            addMPChat(sender, input.value);
+            input.value = '';
+        }
+
+        // --- 3D BATTLE ROYALE ENGINE (FREE FIRE STYLE) ---
+        let ffScene, ffCamera, ffRenderer, ffAnimId;
+        let playerGroup, teammates = [], enemies = [], bullets = [];
+        let playerHP = 200, kills = 0, isGameRunning = false;
+        let moveVec = { x: 0, z: 0 }, playerVelY = 0, isGrounded = true;
+        let cameraYaw = 0;
+
+        function launchBattleRoyale3D() {
+            if (squadMembers.length < 2) {
+                alert("কমপক্ষে ২ জন প্লেয়ার প্রয়োজন! একজন বন্ধু যোগ করা হচ্ছে...");
+                inviteFriendBot();
+            }
+
+            document.getElementById('ff-game-overlay').style.display = 'block';
+            document.getElementById('booyah-screen').style.display = 'none';
+            
+            playerHP = 200;
+            kills = 0;
+            isGameRunning = true;
+            teammates = [];
+            enemies = [];
+            bullets = [];
+            cameraYaw = 0;
+
+            updateHUD();
+
+            const mount = document.getElementById('ff-canvas-mount');
+            mount.innerHTML = '';
+
+            ffScene = new THREE.Scene();
+            ffScene.background = new THREE.Color(0x87ceeb); // Sky blue
+            ffScene.fog = new THREE.Fog(0x87ceeb, 20, 95);
+
+            ffCamera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 200);
+
+            ffRenderer = new THREE.WebGLRenderer({ antialias: true });
+            ffRenderer.setSize(window.innerWidth, window.innerHeight);
+            mount.appendChild(ffRenderer.domElement);
+
+            // Lights
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.1);
+            ffScene.add(hemiLight);
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(20, 40, 20);
+            ffScene.add(dirLight);
+
+            // Battleground Map Floor (Bermuda Style Grass & Roads)
+            const groundGeo = new THREE.PlaneGeometry(160, 160);
+            const groundMat = new THREE.MeshStandardMaterial({ color: 0x2e6f40 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.rotation.x = -Math.PI / 2;
+            ffScene.add(ground);
+
+            // Safe Zone Circle Ring
+            const zoneGeo = new THREE.RingGeometry(48, 50, 64);
+            const zoneMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6, side: THREE.DoubleSide });
+            const zoneMesh = new THREE.Mesh(zoneGeo, zoneMat);
+            zoneMesh.rotation.x = -Math.PI / 2;
+            zoneMesh.position.y = 0.05;
+            ffScene.add(zoneMesh);
+
+            // Cover Buildings & Crates
+            const boxMat = new THREE.MeshStandardMaterial({ color: 0x64748b });
+            const crateMat = new THREE.MeshStandardMaterial({ color: 0xb45309 });
+            for (let i = 0; i < 18; i++) {
+                const isBuilding = i % 3 === 0;
+                const w = isBuilding ? 5 : 2;
+                const h = isBuilding ? 6 : 2;
+                const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), isBuilding ? boxMat : crateMat);
+                mesh.position.set((Math.random() - 0.5) * 80, h / 2, (Math.random() - 0.5) * 80);
+                if (mesh.position.length() > 8) ffScene.add(mesh);
+            }
+
+            // Create Main Player Character (3rd Person)
+            playerGroup = createCharacterMesh(0xf59e0b);
+            playerGroup.position.set(0, 0, 0);
+            ffScene.add(playerGroup);
+
+            // Create Squad Teammates (2-4 Friends)
+            for (let i = 1; i < squadMembers.length; i++) {
+                const ally = createCharacterMesh(0x3b82f6);
+                ally.position.set((i - 1.5) * 3, 0, -2);
+                ally.userData = { name: squadMembers[i].name };
+                ffScene.add(ally);
+                teammates.push(ally);
+            }
+
+            // Spawn 6 Enemy Squad Bots
+            for (let i = 0; i < 6; i++) {
+                const enemy = createCharacterMesh(0xef4444);
+                const angle = (i / 6) * Math.PI * 2;
+                enemy.position.set(Math.cos(angle) * 28, 0, Math.sin(angle) * 28);
+                enemy.userData = { hp: 100, name: "Enemy_" + (i + 1), shootCooldown: Math.random() * 100 };
+                ffScene.add(enemy);
+                enemies.push(enemy);
+            }
+
+            setupTouchControls();
+            animateBattleRoyale();
+        }
+
+        function createCharacterMesh(colorHex) {
+            const group = new THREE.Group();
+            // Body
+            const body = new THREE.Mesh(
+                new THREE.BoxGeometry(0.9, 1.3, 0.5),
+                new THREE.MeshStandardMaterial({ color: colorHex })
+            );
+            body.position.y = 1.1;
+            group.add(body);
+
+            // Head
+            const head = new THREE.Mesh(
+                new THREE.BoxGeometry(0.55, 0.55, 0.55),
+                new THREE.MeshStandardMaterial({ color: 0xfde68a })
+            );
+            head.position.y = 2.05;
+            group.add(head);
+
+            // Gun
+            const gun = new THREE.Mesh(
+                new THREE.BoxGeometry(0.15, 0.2, 0.9),
+                new THREE.MeshStandardMaterial({ color: 0x111827 })
+            );
+            gun.position.set(0.45, 1.3, -0.4);
+            group.add(gun);
+
+            return group;
+        }
+
+        // Touch Joystick & Camera Look
+        function setupTouchControls() {
+            const joyZone = document.getElementById('joystick-zone');
+            const knob = document.getElementById('joystick-knob');
+            let joyTouchId = null;
+
+            joyZone.ontouchstart = (e) => {
+                e.preventDefault();
+                joyTouchId = e.changedTouches[0].identifier;
+            };
+
+            joyZone.ontouchmove = (e) => {
+                e.preventDefault();
+                for (let t of e.changedTouches) {
+                    if (t.identifier === joyTouchId) {
+                        const rect = joyZone.getBoundingClientRect();
+                        const centerX = rect.left + rect.width / 2;
+                        const centerY = rect.top + rect.height / 2;
+                        let dx = t.clientX - centerX;
+                        let dy = t.clientY - centerY;
+                        const dist = Math.min(Math.hypot(dx, dy), 38);
+                        const angle = Math.atan2(dy, dx);
+                        knob.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+                        moveVec.x = (Math.cos(angle) * dist) / 38;
+                        moveVec.z = (Math.sin(angle) * dist) / 38;
+                    }
+                }
+            };
+
+            joyZone.ontouchend = () => {
+                joyTouchId = null;
+                knob.style.transform = `translate(0px, 0px)`;
+                moveVec = { x: 0, z: 0 };
+            };
+
+            // Swipe right side of screen to rotate camera
+            const canvasMount = document.getElementById('ff-canvas-mount');
+            let lastTouchX = null;
+            canvasMount.ontouchstart = (e) => { lastTouchX = e.touches[0].clientX; };
+            canvasMount.ontouchmove = (e) => {
+                if (lastTouchX !== null) {
+                    const deltaX = e.touches[0].clientX - lastTouchX;
+                    cameraYaw -= deltaX * 0.008;
+                    lastTouchX = e.touches[0].clientX;
+                }
+            };
+        }
+
+        function playerJump() {
+            if (isGrounded) {
+                playerVelY = 0.22;
+                isGrounded = false;
+            }
+        }
+
+        function fireBullet() {
+            if (!isGameRunning) return;
+            const bullet = new THREE.Mesh(
+                new THREE.SphereGeometry(0.14, 8, 8),
+                new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+            );
+            bullet.position.copy(playerGroup.position);
+            bullet.position.y += 1.4;
+
+            // Auto-aim assist toward nearest enemy in front
+            let dir = new THREE.Vector3(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw)).normalize();
+            let nearest = null, minDist = 35;
+            enemies.forEach(en => {
+                const d = playerGroup.position.distanceTo(en.position);
+                if (d < minDist) { minDist = d; nearest = en; }
+            });
+            if (nearest) {
+                dir = new THREE.Vector3().subVectors(nearest.position, playerGroup.position).normalize();
+                dir.y = 0;
+            }
+
+            bullet.userData = { vel: dir.multiplyScalar(1.2), isPlayer: true, life: 60 };
+            ffScene.add(bullet);
+            bullets.push(bullet);
+        }
+
+        function animateBattleRoyale() {
+            if (!isGameRunning) return;
+            ffAnimId = requestAnimationFrame(animateBattleRoyale);
+
+            // Player Movement relative to Camera Yaw
+            const speed = 0.22;
+            const forward = new THREE.Vector3(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
+            const right = new THREE.Vector3(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
+
+            playerGroup.position.addScaledVector(forward, -moveVec.z * speed);
+            playerGroup.position.addScaledVector(right, moveVec.x * speed);
+            playerGroup.rotation.y = cameraYaw;
+
+            // Gravity & Jump
+            playerGroup.position.y += playerVelY;
+            if (playerGroup.position.y > 0) {
+                playerVelY -= 0.012;
+            } else {
+                playerGroup.position.y = 0;
+                playerVelY = 0;
+                isGrounded = true;
+            }
+
+            // Third-person Camera Follow
+            const camOffset = new THREE.Vector3(Math.sin(cameraYaw) * 6, 3.6, Math.cos(cameraYaw) * 6);
+            ffCamera.position.copy(playerGroup.position).add(camOffset);
+            ffCamera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.6, playerGroup.position.z);
+
+            // Teammates Follow & Help Shoot
+            teammates.forEach((ally, idx) => {
+                const targetPos = playerGroup.position.clone().add(new THREE.Vector3((idx - 0.5) * 3, 0, 2.5));
+                ally.position.lerp(targetPos, 0.04);
+                ally.rotation.y = cameraYaw;
+            });
+
+            // Enemies AI Movement & Attack
+            enemies.forEach((en, idx) => {
+                const dist = en.position.distanceTo(playerGroup.position);
+                if (dist > 6) {
+                    const toPlayer = new THREE.Vector3().subVectors(playerGroup.position, en.position).normalize();
+                    en.position.addScaledVector(toPlayer, 0.06);
+                }
+                en.lookAt(playerGroup.position);
+
+                en.userData.shootCooldown--;
+                if (en.userData.shootCooldown <= 0 && dist < 35) {
+                    en.userData.shootCooldown = 90 + Math.random() * 60;
+                    playerHP -= 12;
+                    updateHUD();
+                    if (playerHP <= 0) endBattleRoyale(false);
+                }
+            });
+
+            // Bullets Update & Hit Detection
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const b = bullets[i];
+                b.position.add(b.userData.vel);
+                b.userData.life--;
+
+                let hit = false;
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    if (b.position.distanceTo(enemies[j].position.clone().add(new THREE.Vector3(0, 1.2, 0))) < 1.3) {
+                        enemies[j].userData.hp -= 50;
+                        hit = true;
+                        if (enemies[j].userData.hp <= 0) {
+                            const deadName = enemies[j].userData.name;
+                            ffScene.remove(enemies[j]);
+                            enemies.splice(j, 1);
+                            kills++;
+                            addKillFeed(`🔥 You eliminated ${deadName}`);
+                            updateHUD();
+                            if (enemies.length === 0) endBattleRoyale(true);
+                        }
+                        break;
+                    }
+                }
+
+                if (hit || b.userData.life <= 0) {
+                    ffScene.remove(b);
+                    bullets.splice(i, 1);
+                }
+            }
+
+            ffRenderer.render(ffScene, ffCamera);
+        }
+
+        function addKillFeed(msg) {
+            const feed = document.getElementById('kill-feed');
+            feed.innerHTML = `<div>${msg}</div>` + feed.innerHTML;
+        }
+
+        function updateHUD() {
+            document.getElementById('hp-text').innerText = Math.max(0, playerHP);
+            document.getElementById('hp-fill').style.width = `${Math.max(0, (playerHP / 200) * 100)}%`;
+            document.getElementById('hud-kills').innerText = kills;
+            document.getElementById('hud-alive').innerText = enemies.length + squadMembers.length;
+            document.getElementById('hud-squad-status').innerText = `Squad: ${squadMembers.length} Players Active`;
+        }
+
+        function endBattleRoyale(isBooyah) {
+            isGameRunning = false;
+            cancelAnimationFrame(ffAnimId);
+            const screen = document.getElementById('booyah-screen');
+            const title = document.getElementById('end-banner-title');
+            const stats = document.getElementById('end-banner-stats');
+
+            screen.style.display = 'flex';
+            if (isBooyah) {
+                title.innerText = "🏆 BOOYAH!";
+                title.style.color = "#f59e0b";
+                stats.innerText = `Squad (${squadMembers.length} Players) Won! | Your Kills: ${kills} (+150 Score)`;
+                if (currentUser) {
+                    currentUser.score += 150;
+                    currentUser.booyahs = (currentUser.booyahs || 0) + 1;
+                    localStorage.setItem('gv_user', JSON.stringify(currentUser));
+                    updateAuthUI();
+                }
+            } else {
+                title.innerText = "💀 ELIMINATED";
+                title.style.color = "#ef4444";
+                stats.innerText = `Better luck next time! | Kills: ${kills}`;
+            }
+        }
+
+        function exitBattleRoyale() {
+            isGameRunning = false;
+            cancelAnimationFrame(ffAnimId);
+            document.getElementById('ff-game-overlay').style.display = 'none';
+        }
+
+        // --- NAVIGATION & OTHER MODULES ---
+        function switchTab(tabId, navEl) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            if (navEl) {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                navEl.classList.add('active');
+            }
+            if (tabId === 'studio' && !renderer) init3DStudio();
+            if (tabId === 'multiplayer') renderSquadSlots();
+        }
+
+        function renderGames() {
+            const list = document.getElementById('games-list');
+            const adminList = document.getElementById('admin-game-list');
+            list.innerHTML = '';
+            adminList.innerHTML = '';
+
+            games.forEach(game => {
+                list.innerHTML += `
+                    <div class="card">
+                        <div>
+                            <span class="badge">${game.genre}</span>
+                            <h3 style="margin-top:8px;">${game.title}</h3>
+                            <p>${game.desc}<br><small>নির্মাতা: ${game.author}</small></p>
+                        </div>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn btn-sm" style="flex:1;" onclick="${game.title.includes('FireZone') ? 'launchBattleRoyale3D()' : `alert('🎮 ${game.title} চালু হচ্ছে...')`}">▶ খেলুন</button>
+                            <button class="btn btn-sm btn-accent" onclick="downloadGameFile('${game.title}', '${game.desc}')">⬇ ডাউনলোড</button>
+                        </div>
+                    </div>
+                `;
+
+                adminList.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+                        <span>${game.title} (${game.author})</span>
+                        <button class="btn btn-danger btn-sm" onclick="deleteGame(${game.id})">মুছে ফেলুন</button>
+                    </div>
+                `;
+            });
+            localStorage.setItem('gv_games', JSON.stringify(games));
+        }
+
+        function uploadGame() {
+            const title = document.getElementById('upload-title').value.trim();
+            const genre = document.getElementById('upload-genre').value;
+            const desc = document.getElementById('upload-desc').value.trim();
+            if (!title) return alert("গেমের নাম দিন!");
+
+            games.unshift({
+                id: Date.now(),
+                title,
+                genre,
+                author: currentUser ? currentUser.username : "Guest",
+                desc: desc || "কাস্টম ইউজার গেম।"
+            });
+            document.getElementById('upload-title').value = '';
+            document.getElementById('upload-desc').value = '';
+            renderGames();
+            alert("গেম আপলোড হয়েছে!");
+        }
+
+        function deleteGame(id) {
+            games = games.filter(g => g.id !== id);
+            renderGames();
+        }
+
+        function downloadGameFile(title, desc) {
+            const htmlContent = `<!DOCTYPE html><html><head><title>${title}</title></head><body style="background:#0f172a;color:#fff;text-align:center;font-family:sans-serif;padding:50px;"><h1>🔥 ${title}</h1><p>${desc}</p><button onclick="alert('Booyah! +50 Points')" style="padding:15px 30px;font-size:18px;background:#f59e0b;border:none;border-radius:8px;color:#fff;">Play Now</button></body></html>`;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `${title.replace(/\s+/g, '_')}.html`;
+            a.click();
+        }
+
+        // --- 3D GAME STUDIO ---
+        let scene, camera, renderer, objects = [], isSpinning = true;
+
+        function init3DStudio() {
+            const container = document.getElementById('studio-canvas-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.innerHTML = '';
+            container.appendChild(renderer.domElement);
+
+            const grid = new THREE.GridHelper(10, 10, 0xf59e0b, 0x1e293b);
+            grid.position.y = -1.5;
+            scene.add(grid);
+
+            const light = new THREE.DirectionalLight(0xffffff, 1);
+            light.position.set(2, 5, 5);
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0x404040));
+
+            add3DObject('cube');
+            animate3D();
+        }
+
+        function add3DObject(type) {
+            if (!scene) init3DStudio();
+            let geometry;
+            if (type === 'cube') geometry = new THREE.BoxGeometry(1, 1, 1);
+            else if (type === 'sphere') geometry = new THREE.SphereGeometry(0.6, 24, 24);
+            else geometry = new THREE.ConeGeometry(0.7, 1.2, 20);
+
+            const material = new THREE.MeshStandardMaterial({ color: Math.random() * 0xffffff, roughness: 0.4 });
+            const mesh = new THREE.Mesh(geometry, material);
+            mesh.position.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 1.5, 0);
+            scene.add(mesh);
+            objects.push(mesh);
+        }
+
+        function toggleSpin() { isSpinning = !isSpinning; }
+        function clearScene() { objects.forEach(obj => scene.remove(obj)); objects = []; }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            if (isSpinning) {
+                objects.forEach(obj => { obj.rotation.x += 0.015; obj.rotation.y += 0.02; });
+            }
+            renderer.render(scene, camera);
+        }
+
+        function export3DGame() {
+            downloadGameFile("My_3D_Studio_Game", `3D Scene with ${objects.length} objects.`);
+        }
+
+        // --- AI GAME MAKER ---
+        let lastAIGame = null;
+        function generateAIGame() {
+            const prompt = document.getElementById('ai-prompt').value.trim();
+            if (!prompt) return alert("গেমের আইডিয়া লিখুন!");
+
+            const gameTitle = "AI: " + prompt.slice(0, 22);
+            lastAIGame = { title: gameTitle, desc: "AI দ্বারা তৈরি গেম: " + prompt };
+
+            document.getElementById('ai-output-box').style.display = 'block';
+            document.getElementById('ai-game-title').innerText = gameTitle;
+            
+            window.aiClickScore = 0;
+            document.getElementById('ai-playable-area').innerHTML = `
+                <p style="margin-bottom:10px;">🎯 টার্গেটে ক্লিক করে হেডশট স্কোর বাড়ান!</p>
+                <h2 id="ai-mini-score" style="border:none; text-align:center;">Score: 0</h2>
+                <button class="btn btn-ff" onclick="document.getElementById('ai-mini-score').innerText = 'Score: ' + (++window.aiClickScore)">🔥 Fire Target!</button>
+            `;
+        }
+
+        function saveAIGameToHub() {
+            if (!lastAIGame) return;
+            games.unshift({
+                id: Date.now(),
+                title: lastAIGame.title,
+                genre: "AI Generated",
+                author: currentUser ? currentUser.username : "AI Creator",
+                desc: lastAIGame.desc
+            });
+            renderGames();
+            alert("AI গেমটি হোমপেজে আপলোড হয়েছে!");
+        }
+
+        function downloadAIGame() {
+            if (lastAIGame) downloadGameFile(lastAIGame.title, lastAIGame.desc);
+        }
+
+        // --- LEADERBOARD ---
+        function renderLeaderboard() {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+            leaderboard.sort((a, b) => b.score - a.score).forEach((p, idx) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>#${idx + 1}</td>
+                        <td><strong>${p.name}</strong></td>
+                        <td>Lvl ${p.level}</td>
+                        <td style="color:var(--ff-orange); font-weight:bold;">${p.score}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // --- USER ACCOUNT & ADMIN ---
+        function handleAuth() {
+            const username = document.getElementById('auth-username').value.trim();
+            const role = document.getElementById('auth-role').value;
+            if (!username) return alert("ইউজারনেম দিন!");
+
+            currentUser = { username, role, score: 1500, booyahs: 1 };
+            localStorage.setItem('gv_user', JSON.stringify(currentUser));
+            squadMembers[0].name = username + " (You)";
+            updateAuthUI();
+            renderSquadSlots();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('gv_user');
+            updateAuthUI();
+        }
+
+        function updateAuthUI() {
+            const headerUser = document.getElementById('header-user');
+            const authBox = document.getElementById('auth-box');
+            const profileBox = document.getElementById('profile-box');
+            const adminPanel = document.getElementById('admin-panel');
+
+            if (currentUser) {
+                headerUser.innerText = `👤 ${currentUser.username}`;
+                authBox.style.display = 'none';
+                profileBox.style.display = 'block';
+                document.getElementById('prof-name').innerText = currentUser.username;
+                document.getElementById('prof-role').innerText = `Account Type: ${currentUser.role.toUpperCase()}`;
+                document.getElementById('prof-score').innerText = currentUser.score;
+                document.getElementById('prof-booyah').innerText = currentUser.booyahs || 0;
+
+                if (currentUser.role === 'admin' || currentUser.username.toLowerCase() === 'admin') {
+                    adminPanel.style.display = 'block';
+                } else {
+                    adminPanel.style.display = 'none';
+                }
+            } else {
+                headerUser.innerText = "লগইন করুন";
+                authBox.style.display = 'block';
+                profileBox.style.display = 'none';
+                adminPanel.style.display = 'none';
+            }
+        }
+
+        // Init
+        renderGames();
+        renderSquadSlots();
+        renderLeaderboard();
+        updateAuthUI();
+    </script>
+</body>
+  </html>
