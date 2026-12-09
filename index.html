@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minhaj International 1 - Pro Battle Royale 3D</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+
+    <div id="damageFlash"></div>
+    <div id="zoneVignette"></div>
+
+    <!-- কাস্টম লবি -->
+    <div id="lobbyScreen">
+        <div class="brand-header">
+            <div class="studio-badge">MINHAJ INTERNATIONAL STUDIO</div>
+            <h1>MINHAJ INTERNATIONAL 1</h1>
+            <p class="subtitle">ULTRA 3D TACTICAL BATTLE ROYALE • 2-4 PLAYERS</p>
+        </div>
+
+        <div class="lobby-container">
+            <div class="lobby-left">
+                <div class="profile-card">
+                    <label>PLAYER CALLSIGN</label>
+                    <input type="text" id="playerNameInput" placeholder="আপনার নাম লিখুন" value="Minhaj">
+                </div>
+
+                <div class="connection-card" id="connectionControls">
+                    <button class="btn btn-primary" onclick="Network.createRoom()">⚡ CREATE CUSTOM ROOM</button>
+                    <div class="divider">অথবা</div>
+                    <div class="join-row">
+                        <input type="text" id="roomCodeInput" placeholder="4-Digit Code" maxlength="4">
+                        <button class="btn btn-secondary" onclick="Network.joinRoom()">JOIN ROOM</button>
+                    </div>
+                </div>
+
+                <div class="room-code-display" id="roomBanner">
+                    <span>ROOM CODE</span>
+                    <strong id="displayRoomCode">----</strong>
+                    <small>বন্ধুদের এই কোডটি শেয়ার করুন</small>
+                </div>
+
+                <div id="statusMsg" class="status-pill">প্রস্তুত! রুম তৈরি করুন অথবা কোড দিয়ে জয়েন করুন।</div>
+
+                <div class="squad-section">
+                    <div class="section-header">
+                        <span>SQUAD LOBBY (MAX 4)</span>
+                        <button class="btn-mini" id="addBotBtn" onclick="Network.addBotToLobby()">+ ADD AI BOT</button>
+                    </div>
+                    <div class="player-slots" id="playerSlots">
+                        <div class="slot" id="slot0">1. খালি স্লট</div>
+                        <div class="slot" id="slot1">2. খালি স্লট</div>
+                        <div class="slot" id="slot2">3. খালি স্লট</div>
+                        <div class="slot" id="slot3">4. খালি স্লট</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lobby-right">
+                <div class="rules-header">⚙️ CUSTOM ROOM SETTINGS</div>
+                <div class="rule-item">
+                    <label>Match Mode</label>
+                    <select id="ruleMode" onchange="Network.syncCustomRules()">
+                        <option value="ffa">Free-For-All (Solo Survival)</option>
+                        <option value="squad">2v2 Clash Squad (Team A vs B)</option>
+                    </select>
+                </div>
+                <div class="rule-item">
+                    <label>Gloo Wall Supply</label>
+                    <select id="ruleGloo" onchange="Network.syncCustomRules()">
+                        <option value="unlimited" selected>Unlimited Gloo Wall (ON)</option>
+                        <option value="3">Limited (3 Walls)</option>
+                    </select>
+                </div>
+                <div class="rule-item">
+                    <label>Starting Health (HP)</label>
+                    <select id="ruleHP" onchange="Network.syncCustomRules()">
+                        <option value="200" selected>200 HP (Standard)</option>
+                        <option value="100">100 HP (Hardcore)</option>
+                        <option value="500">500 HP (Juggernaut)</option>
+                    </select>
+                </div>
+                <div class="rule-item">
+                    <label>Blue Zone (Safe Zone)</label>
+                    <select id="ruleZone" onchange="Network.syncCustomRules()">
+                        <option value="on" selected>Enabled (Shrinking Zone)</option>
+                        <option value="off">Disabled (No Zone)</option>
+                    </select>
+                </div>
+
+                <button id="startBtn" class="btn-start" onclick="Network.hostStartGame()" disabled>CREATE OR JOIN FIRST</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ইন-গেম HUD -->
+    <div id="hud">
+        <div id="lookZone"></div>
+
+        <div class="top-hud">
+            <div class="minimap-wrapper">
+                <canvas id="minimapCanvas" width="120" height="120"></canvas>
+                <div class="zone-timer" id="zoneStatusText">SAFE ZONE: 100m</div>
+            </div>
+
+            <div class="center-branding">
+                <span class="watermark">MINHAJ INTERNATIONAL 1</span>
+                <span class="mode-tag" id="hudModeBadge">CUSTOM MATCH</span>
+            </div>
+
+            <div class="right-stats">
+                <div class="stat-pill">ALIVE <strong id="aliveCount">4</strong></div>
+                <div class="stat-pill">KILLS <strong id="killCount">0</strong></div>
+            </div>
+        </div>
+
+        <div id="killFeed"></div>
+        <div id="damagePopup"></div>
+        <div id="sniperScopeOverlay"></div>
+        <div id="crosshair"></div>
+
+        <div id="lootToast">📦 Loot Collected!</div>
+        <button id="lootPromptBtn" onclick="Game.collectNearbyLootBox()">📦 LOOT BOX (E)</button>
+        <div id="healProgressBox">💊 Applying Medkit (+75 HP)...</div>
+
+        <div class="bottom-hud">
+            <div class="weapon-bar">
+                <div class="weapon-slot active" id="wpn0" onclick="Game.switchWeapon(0)">
+                    <span class="wpn-key">[1]</span>
+                    <strong>AK-47</strong>
+                    <small>AR</small>
+                </div>
+                <div class="weapon-slot" id="wpn1" onclick="Game.switchWeapon(1)">
+                    <span class="wpn-key">[2]</span>
+                    <strong>M1887</strong>
+                    <small>SHOTGUN</small>
+                </div>
+                <div class="weapon-slot" id="wpn2" onclick="Game.switchWeapon(2)">
+                    <span class="wpn-key">[3]</span>
+                    <strong>AWM</strong>
+                    <small>SNIPER</small>
+                </div>
+            </div>
+
+            <div class="vitals-card">
+                <div class="vitals-top">
+                    <span>HP <strong id="hpText">200</strong>/<span id="maxHpText">200</span></span>
+                    <span id="weaponNameHud">AK-47</span>
+                    <span>AMMO <strong id="ammoText">30</strong>/<span id="maxAmmoText">30</span></span>
+                </div>
+                <div class="hp-track">
+                    <div id="hpBar"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-layer">
+            <div class="left-pad">
+                <div class="util-buttons">
+                    <button class="u-btn u-gloo" id="glooBtn">🧱 WALL (<span id="glooCountText">∞</span>)</button>
+                    <button class="u-btn u-med" id="medBtn">💊 MED (<span id="medCountText">3</span>)</button>
+                </div>
+                <div id="joystickZone">
+                    <div id="joystickKnob"></div>
+                </div>
+            </div>
+
+            <div class="right-pad">
+                <div class="sub-actions">
+                    <button class="act-btn" id="scopeBtn">SCOPE</button>
+                    <button class="act-btn" id="reloadBtn">RELOAD</button>
+                    <button class="act-btn" id="jumpBtn">JUMP</button>
+                </div>
+                <button class="fire-btn" id="fireBtn">FIRE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ভিক্টরি / ডিফিট স্ক্রিন -->
+    <div id="endScreen">
+        <div class="end-card">
+            <div class="end-badge">MINHAJ INTERNATIONAL 1</div>
+            <h1 id="endTitle">BOOYAH!</h1>
+            <p id="endStats">মোট কিল: 0</p>
+            <button class="btn btn-primary" onclick="location.reload()">RETURN TO LOBBY</button>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script src="js/network.js"></script>
+    <script src="js/game.js"></script>
+</body>
+</html>
