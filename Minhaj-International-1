@@ -1,0 +1,7 @@
+Minhaj-International-1/
+├── index.html          # মূল গেম পেজ ও HUD লেআউট
+├── css/
+│   └── style.css       # প্রিমিয়াম UI, লবি ও মোবাইল কন্ট্রোল স্টাইল
+└── js/
+    ├── network.js      # PeerJS রুম, 2-4 প্লেয়ার সিঙ্ক ও কাস্টম রুলস
+    └── game.js         # Three.js 3D ইঞ্জিন, অস্ত্র, সেফ জোন, লুট বক্স ও AI
